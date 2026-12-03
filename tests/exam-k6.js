@@ -7,7 +7,8 @@ export const options = {
   thresholds: {
     checks: ['rate==1.0'],             // 100% проверок должны пройти
     http_req_failed: ['rate==0.0'],    // 0% ошибок сети
-    http_req_duration: ['p(95)<1500'], // 95% ответов быстрее 1500 мс
+    
+    http_req_duration: ['p(95)<1'], 
   },
 };
 
