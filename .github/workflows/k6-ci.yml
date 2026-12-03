@@ -1,0 +1,66 @@
+name: Автотесты k6 + Итоговый отчёт
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: # Кнопка ручного запуска во вкладке Actions
+
+jobs:
+  k6-autotests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Скачать файлы репозитория
+        uses: actions/checkout@v4
+
+      - name: 2. Установить k6 на облачный сервер
+        uses: grafana/setup-k6-action@v1
+
+      - name: 3. Запустить тест k6 и сохранить отчёт
+        id: k6
+        run: k6 run --summary-export=k6-report.json tests/exam-k6.js
+
+      - name: 4. Сформировать визуальный отчёт в Summary
+        if: always()
+        env:
+          K6_OUTCOME: ${{ steps.k6.outcome }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("k6-report.json", "utf8"));
+            const m = data.metrics || {};
+            const g = (k) => (m[k] && m[k].values) ? m[k].values : (m[k] || {});
+            const reqs = g("http_reqs").count ?? 0;
+            const rps = (g("http_reqs").rate ?? 0).toFixed(2);
+            const avg = (g("http_req_duration").avg ?? 0).toFixed(1);
+            const p95 = (g("http_req_duration")["p(95)"] ?? 0).toFixed(1);
+            let passes = g("checks").passes ?? 0;
+            let fails = g("checks").fails ?? 0;
+            if (passes + fails === 0 && data.root_group && data.root_group.checks) {
+              const list = Array.isArray(data.root_group.checks) ? data.root_group.checks : Object.values(data.root_group.checks);
+              for (const c of list) { passes += c.passes || 0; fails += c.fails || 0; }
+            }
+            const total = passes + fails;
+            const rate = total ? ((passes / total) * 100).toFixed(1) : "0.0";
+            const status = process.env.K6_OUTCOME === "success" && fails === 0 && total > 0 ? "PASSED" : "FAILED";
+            const report = [
+              "## Итоговый отчёт тестирования k6",
+              "",
+              "| Показатель | Значение |",
+              "| :--- | :--- |",
+              "| Статус прогона | **" + status + "** |",
+              "| Всего HTTP-запросов | " + reqs + " (" + rps + " req/s) |",
+              "| Проверки (checks) | " + passes + " / " + total + " (" + rate + "%) |",
+              "| Среднее время ответа (avg) | " + avg + " мс |",
+              "| 95-й перцентиль (p95) | " + p95 + " мс |",
+              ""
+            ].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+          '
+
+      - name: 5. Прикрепить файл отчёта k6-report.json
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-report
+          path: k6-report.json
