@@ -16,17 +16,20 @@ const BASE_URL = 'https://hououinkyouma11.github.io/Kalkylator/';
 export default function () {
   const res = http.get(BASE_URL);
 
-  check(res, {
+check(res, {
     'статус ответа 200 OK': (r) => r.status === 200,
     'тип контента text/html': (r) =>
       (r.headers['Content-Type'] || r.headers['content-type'] || '').includes('text/html'),
-    // ⚠️ ЗАМЕНИТЕ строку ниже на реальный <h1> из вашего index.html
+      
+    // ⚠️ ЗДЕСЬ ДОЛЖНО БЫТЬ ТО, ЧТО НАПИСАНО В ВАШЕМ <h1>
     'есть заголовок страницы': (r) =>
-      r.body.includes('Калькулятор'),
-    // ⚠️ ЗАМЕНИТЕ на реальный id поля ввода из вашего index.html
+      r.body.includes('Калькулятор'), 
+      
+    // ⚠️ ЗДЕСЬ ДОЛЖЕН БЫТЬ ВАШ РЕАЛЬНЫЙ ID ПОЛЯ ВВОДА (сейчас frameTime)
     'есть поле ввода': (r) =>
       r.body.includes('id="frameTime"'),
-    // ⚠️ ЗАМЕНИТЕ на реальный текст кнопки из вашего index.html
+      
+    // ⚠️ ЗДЕСЬ ДОЛЖЕН БЫТЬ ВАШ ТЕКСТ КНОПКИ
     'есть кнопка расчёта': (r) =>
       r.body.includes('Рассчитать'),
   });
