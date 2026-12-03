@@ -12,7 +12,7 @@ export const options = {
 };
 
 export default function () {
-  const res = http.get('https://ghggtygt4-boop.github.io/000/');
+  const res = http.get('https://hououinkyouma11.github.io/Kalkylator/');
 
   check(res, {
     'статус ответа 200 OK': (r) => r.status === 200,
